@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kế hoạch triển khai Vita Dream tại Vincom Retail — 14 Slides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f6f6;
+    --surface: #ffffff;
+    --ink: #1e1e1e;
+    --muted: #5c5c5c;
+    --border: rgba(30, 30, 30, 0.12);
+    --border-strong: #d9d9d9;
+    --vita-1: #ff8e61;
+    --vita-2: #ff5c77;
+    --vita-grad: linear-gradient(135deg, #ff8e61, #ff5c77);
+    --vita-soft: color-mix(in srgb, #ff8e61 15%, #ffffff);
+    --ask: #ff1f49;
+    --work: #0084ff;
+    --code: #00ea86;
+    --dream: #1b1e22;
+    --night: #0c1a33;
+    --r-page: 32px;
+    --r-card: 20px;
+    --r-el: 12px;
+    --r-pill: 9999px;
+    --shadow-low: 0 1px 2px rgba(0,0,0,0.08), 0 4px 14px rgba(0,0,0,0.06);
+    --shadow-high: 0 12px 34px rgba(15, 23, 42, 0.10), 0 2px 8px rgba(0,0,0,0.05);
+    --ease-std: cubic-bezier(0.24, 1, 0.4, 1);
+    --dot-color: rgba(255, 92, 119, 0.22);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Animated radial dot-grid background matching suite.vita.day */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: radial-gradient(var(--dot-color) 1.35px, transparent 1.35px);
+    background-size: 20px 20px;
+    mask-image: radial-gradient(ellipse 80% 72% at 50% 42%, #000 35%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 72% at 50% 42%, #000 35%, transparent 100%);
+    transition: background-image 0.5s ease;
+    animation: dotDrift 9s ease-in-out infinite alternate;
+  }
+  @keyframes dotDrift {
+    0% { background-position: 0px 0px; opacity: 0.72; }
+    100% { background-position: 10px 8px; opacity: 0.96; }
+  }
+  /* Floating liquid-glass navbar matching suite.vita.day */
+  .topbar {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 100; width: min(1160px, calc(100vw - 28px));
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 14px 8px 18px;
+    background: rgba(255,255,255,0.68);
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: var(--r-pill);
+    backdrop-filter: blur(18px) saturate(1.7);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.65), 0 4px 16px rgba(0,0,0,0.06);
+  }
+  .brand-lockup { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); cursor: pointer; }
+  .brand-lockup img { height: 22px; width: auto; display: block; }
+  .brand-divider { width: 1px; height: 16px; background: var(--border); margin: 0 2px; }
+  .brand-sub { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .nav-pills { display: flex; gap: 4px; align-items: center; }
+  .nav-pills button {
+    border: 0; background: transparent; padding: 6px 12px; border-radius: var(--r-pill);
+    font-family: inherit; font-size: 12.5px; font-weight: 500; color: var(--muted);
+    cursor: pointer; transition: all 0.2s var(--ease-std); white-space: nowrap;
+  }
+  .nav-pills button:hover { background: rgba(30,30,30,0.05); color: var(--ink); }
+  .nav-pills button.active { background: var(--ink); color: #fff; font-weight: 600; }
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .counter-pill {
+    font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border-radius: var(--r-pill); background: rgba(30,30,30,0.06); color: var(--ink);
+  }
+  .icon-btn {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.85); color: var(--ink);
+    height: 30px; padding: 0 10px; border-radius: var(--r-pill); font-family: inherit;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.18s var(--ease-std);
+  }
+  .icon-btn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  /* Deck stage */
+  .deck { position: relative; width: 100%; height: 100%; z-index: 1; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 74px 28px 64px;
+    opacity: 0; pointer-events: none;
+    transform: translateY(24px) scale(0.985);
+    transition: opacity 0.45s var(--ease-std), transform 0.55s var(--ease-std);
+  }
+  .slide.active {
+    opacity: 1; pointer-events: auto;
+    transform: translateY(0) scale(1);
+    z-index: 2;
+  }
+  .slide-inner {
+    width: min(1200px, 100%);
+    max-height: calc(100vh - 138px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 6px;
+  }
+  /* Staggered hero-stream entrance matching suite.vita.day */
+  .slide.active .stream {
+    animation: heroStream 0.58s var(--ease-std) both;
+    animation-delay: var(--d, 0ms);
+  }
+  @keyframes heroStream {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes whyFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes ctaBob {
+    0% { transform: translate(0, 0) rotate(-4deg); }
+    100% { transform: translate(3px, -9px) rotate(4deg); }
+  }
+  .float-mascot { animation: whyFloat 4.2s ease-in-out infinite; }
+  .bob { animation: ctaBob 3.1s ease-in-out infinite alternate; animation-delay: var(--ld, 0s); }
+
+  /* Typography */
+  .kicker {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 13px; border-radius: var(--r-pill);
+    background: var(--vita-soft); color: #d93f5a;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.02em; margin-bottom: 12px;
+  }
+  .kicker .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .kicker.blue { background: rgba(0,132,255,0.12); color: #0066cc; }
+  .kicker.dark { background: rgba(30,30,30,0.08); color: var(--ink); }
+  .kicker.mint { background: rgba(0,234,134,0.18); color: #056940; }
+
+  h1.display {
+    font-size: clamp(32px, 4.2vw, 56px); font-weight: 700; line-height: 1.12;
+    letter-spacing: -0.03em; color: var(--ink); text-wrap: balance;
+  }
+  h2.title {
+    font-size: clamp(24px, 2.8vw, 38px); font-weight: 700; line-height: 1.16;
+    letter-spacing: -0.025em; color: var(--ink); margin-bottom: 8px;
+  }
+  .lead { font-size: clamp(14.5px, 1.25vw, 17px); color: var(--muted); line-height: 1.55; margin-bottom: 20px; }
+  .inline-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 18px 6px; border-radius: var(--r-pill);
+    background: rgba(255, 92, 119, 0.16); color: #e03150;
+    transition: background-color 0.35s var(--ease-std), color 0.35s var(--ease-std);
+    vertical-align: baseline; white-space: nowrap;
+  }
+  .inline-pill .pdot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* Bento cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-card); padding: 20px 22px;
+    box-shadow: var(--shadow-low);
+    transition: transform 0.25s var(--ease-std), box-shadow 0.25s var(--ease-std);
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-high); }
+  .card.big { border-radius: var(--r-page); padding: 26px 28px; }
+  .card.coral {
+    background: linear-gradient(150deg, #ff8e61, #ff5c77); color: #fff; border: 0;
+    position: relative; overflow: hidden;
+  }
+  .card.coral::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(255,255,255,0.28) 1.4px, transparent 1.4px);
+    background-size: 18px 18px;
+    mask-image: radial-gradient(circle at 80% 25%, #000, transparent 70%);
+  }
+  .card.dream-dark {
+    background: var(--dream); color: #fff; border: 1px solid rgba(255,255,255,0.08);
+    position: relative; overflow: hidden;
+  }
+  .card.dream-dark::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(255,255,255,0.12) 1.2px, transparent 1.2px);
+    background-size: 18px 18px;
+  }
+  /* Signature Suite fluted-glass glowing orb night card */
+  .card.night-orb {
+    background: var(--night); color: #fff; border: 0; position: relative; overflow: hidden;
+  }
+  .card.night-orb .orb {
+    position: absolute; bottom: -40px; right: -20px; width: 210px; height: 210px; border-radius: 50%;
+    background: radial-gradient(circle, #ff8e61 0%, #ff5c77 45%, transparent 72%);
+    filter: blur(18px); opacity: 0.78; pointer-events: none;
+  }
+  .card.night-orb .flutes {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 10px, transparent 10px, transparent 22px);
+    backdrop-filter: blur(2px);
+  }
+  .card > * { position: relative; z-index: 1; }
+  .card h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.015em; }
+  .card p, .card li { font-size: 13.8px; line-height: 1.52; color: var(--muted); }
+  .card.coral p, .card.dream-dark p, .card.night-orb p, .card.dream-dark li { color: rgba(255,255,255,0.86); }
+  .card ul { margin: 8px 0 0 18px; }
+
+  /* Grids */
+  .g-hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: center; }
+  .g-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .g-2-asym { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 18px; align-items: stretch; }
+  .g-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .g-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kpi-num { font-size: clamp(24px, 2.5vw, 34px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  .kpi-lbl { font-size: 12.5px; color: var(--muted); margin-top: 6px; font-weight: 500; }
+
+  /* Pills & buttons */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px;
+    border-radius: var(--r-pill); font-family: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border-strong); background: #fff; color: var(--ink);
+    text-decoration: none; transition: all 0.2s var(--ease-std);
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-low); }
+  .btn-vita { background: var(--vita-grad); color: #fff; border: 0; }
+  .btn-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip {
+    padding: 6px 13px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 600;
+    background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.34); color: #fff;
+    backdrop-filter: blur(8px);
+  }
+  .chip.light { background: var(--bg); color: var(--ink); border: 1px solid var(--border); }
+
+  /* Priority rows */
+  .rank-row {
+    display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center;
+    background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 13px 16px;
+    box-shadow: var(--shadow-low); margin-bottom: 10px;
+  }
+  .rank-badge {
+    width: 46px; height: 46px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; color: #fff; background: var(--work);
+  }
+  .rank-badge.c { background: var(--vita-grad); }
+  .rank-badge.d { background: var(--dream); }
+  .rank-badge.m { background: #0d9488; }
+
+  /* Icon badges */
+  .ic {
+    width: 40px; height: 40px; border-radius: 12px; display: inline-flex;
+    align-items: center; justify-content: center; font-size: 18px; margin-bottom: 10px;
+    background: var(--vita-soft); color: #d93f5a; font-weight: 700;
+  }
+  .ic.b { background: rgba(0,132,255,0.12); color: var(--work); }
+  .ic.m { background: rgba(0,234,134,0.18); color: #056940; }
+  .ic.d { background: rgba(30,30,30,0.08); color: var(--ink); }
+
+  /* Zoomable image frames */
+  .shot {
+    border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    background: #fff; cursor: zoom-in; box-shadow: var(--shadow-low);
+    transition: transform 0.25s var(--ease-std), box-shadow 0.25s var(--ease-std);
+  }
+  .shot:hover { transform: translateY(-2px) scale(1.01); box-shadow: var(--shadow-high); }
+  .shot img { width: 100%; display: block; object-fit: cover; }
+  .shot-cap { padding: 8px 11px; font-size: 11.8px; color: var(--muted); font-weight: 500; background: #fff; border-top: 1px solid var(--border); }
+
+  /* Audio player styling */
+  .audio-box {
+    background: #fff; border: 1px solid var(--border); border-radius: 16px;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+    box-shadow: var(--shadow-low); margin-top: 10px;
+  }
+  .audio-box .ab-title { font-size: 12.5px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .audio-box audio { width: 100%; height: 36px; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--vita-2); display: inline-block; animation: pulseDot 1.6s infinite; }
+  @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.6; } }
+
+  /* Bottom navigation controls */
+  .bottom-bar {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 100; display: flex; align-items: center; gap: 12px;
+    padding: 7px 14px; border-radius: var(--r-pill);
+    background: rgba(255,255,255,0.74); border: 1px solid rgba(0,0,0,0.08);
+    backdrop-filter: blur(14px); box-shadow: var(--shadow-low);
+  }
+  .nav-arrow {
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);
+    background: #fff; color: var(--ink); font-size: 16px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: all 0.16s var(--ease-std);
+  }
+  .nav-arrow:hover:not(:disabled) { background: var(--ink); color: #fff; }
+  .nav-arrow:disabled { opacity: 0.35; cursor: default; }
+  .progress-track { width: 220px; height: 5px; background: rgba(30,30,30,0.10); border-radius: 99px; overflow: hidden; cursor: pointer; }
+  .progress-fill { height: 100%; background: var(--vita-grad); width: 7%; border-radius: 99px; transition: width 0.35s var(--ease-std); }
+  .hint { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+  /* Overview Grid Overlay */
+  .overview {
+    position: fixed; inset: 0; z-index: 200; background: rgba(246,246,246,0.96);
+    backdrop-filter: blur(14px); display: none; flex-direction: column; padding: 26px 34px; overflow-y: auto;
+  }
+  .overview.open { display: flex; }
+  .ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 18px; }
+  .ov-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+    cursor: pointer; transition: all 0.18s var(--ease-std);
+  }
+  .ov-card:hover, .ov-card.current { border-color: var(--vita-2); transform: translateY(-2px); box-shadow: var(--shadow-high); }
+  .ov-card span { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--vita-2); font-weight: 700; }
+  .ov-card strong { display: block; font-size: 13.5px; margin-top: 4px; color: var(--ink); }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 300; background: rgba(12,26,51,0.88);
+    display: none; align-items: center; justify-content: center; padding: 28px; cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 16px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
+
+  @media (max-width: 900px) {
+    .nav-pills, .hint, .brand-sub, .brand-divider { display: none; }
+    .g-hero, .g-2, .g-2-asym, .g-3, .g-4 { grid-template-columns: 1fr; }
+    .slide { padding: 70px 14px 64px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid" id="bg-grid"></div>
+
+<header class="topbar">
+  <div class="brand-lockup" onclick="goSlide(0)">
+    <img src="assets/brand/vita-suite-logo-tight.svg" alt="Vita Suite">
+    <span class="brand-divider"></span>
+    <span class="brand-sub">Vincom Retail • Mall Marketing</span>
+  </div>
+  <nav class="nav-pills" id="sec-pills">
+    <button data-jump="1">Tóm tắt</button>
+    <button data-jump="2">1. Khách hàng</button>
+    <button data-jump="6">2. Tiềm năng</button>
+    <button data-jump="8">3. Thực chiến</button>
+    <button data-jump="11">4 Ấn phẩm</button>
+  </nav>
+  <div class="top-actions">
+    <span class="counter-pill" id="counter">01 / 14</span>
+    <button class="icon-btn" onclick="toggleOverview()" title="Xem toàn bộ slide (G)">Tất cả</button>
+    <button class="icon-btn" onclick="toggleFull()" title="Toàn màn hình (F)">⛶</button>
+  </div>
+</header>
+
+<main class="deck" id="deck">
+
+  <!-- SLIDE 01: COVER HERO -->
+  <section class="slide active" data-title="Trang bìa — Kế hoạch triển khai Vita Dream tại Vincom Retail" data-dot="rgba(255,92,119,0.24)">
+    <div class="slide-inner">
+      <div class="g-hero">
+        <div>
+          <span class="kicker stream" style="--d:40ms"><span class="dot"></span>VITA DREAM · BÁO CÁO HIỆN THỰC HÓA GIÁ TRỊ</span>
+          <h1 class="display stream" style="--d:110ms">
+            Kế hoạch triển khai<br>
+            <span style="background:var(--vita-grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Vita Dream</span> tại Vincom<br>
+            <span class="inline-pill" id="hero-pill"><span class="pdot"></span><span id="hero-pill-text">Tăng lượt khách</span></span>
+          </h1>
+          <p class="lead stream" style="--d:210ms;margin-top:16px;max-width:520px;">
+            Mảng Tiếp thị Trung tâm Thương mại — biến quy mô hơn <strong>91 TTTM</strong> và <strong>2.200+ gian hàng</strong> thành lợi thế tốc độ nhờ quy trình tự động, hình ảnh đồng bộ và loa phát thanh nội khu đổi theo khung giờ.
+          </p>
+          <div class="btn-row stream" style="--d:290ms">
+            <button class="btn btn-vita" onclick="goSlide(1)">Bắt đầu xem <span>→</span></button>
+            <button class="btn" onclick="goSlide(8)">Xem bằng chứng chạy thật <span>↗</span></button>
+          </div>
+        </div>
+        <div class="card big coral stream" style="--d:180ms;padding:24px;text-align:center;">
+          <img src="assets/brand/dream-logo.svg" alt="Vita Dream" style="height:26px;margin:0 auto 6px;display:block;" onerror="this.style.display='none'">
+          <img src="assets/brand/mascot-typing-anim.webp" alt="Linh vật Vita" class="float-mascot" style="width:min(310px,90%);height:auto;margin:6px auto 10px;display:block;filter:drop-shadow(0 18px 28px rgba(0,0,0,0.18));" onerror="this.src='assets/brand/vita_mascot.jpg'">
+          <div class="chip-row" style="justify-content:center;">
+            <span class="chip">91+ TTTM</span>
+            <span class="chip">Lễ Hội Quà Tặng</span>
+            <span class="chip">Loa PA 4 khung giờ</span>
+            <span class="chip">Cư dân Vinhomes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 02: SUMMARY -->
+  <section class="slide" data-title="Tóm tắt — Hai trọng tâm tạo giá trị thật" data-dot="rgba(0,132,255,0.18)">
+    <div class="slide-inner">
+      <span class="kicker stream" style="--d:30ms"><span class="dot"></span>TÓM TẮT ĐIỀU HÀNH</span>
+      <h2 class="title stream" style="--d:90ms">Nếu chỉ vẽ vài ảnh đăng Facebook thì rất phí</h2>
+      <p class="lead stream" style="--d:140ms">Quy mô lớn là lợi thế phủ rộng nhưng lại làm chậm sản xuất thủ công. Hai phần việc tạo giá trị rõ nhất và kéo đội ngũ quay lại dùng Dream mỗi tuần:</p>
+      <div class="g-2-asym" style="align-items:center;">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card big stream" style="--d:190ms;border-top:4px solid var(--work);">
+            <div class="ic b">01</div>
+            <h3>Làm nhanh các nội dung ngay trong tòa nhà</h3>
+            <p>Ý tưởng trang trí tiểu cảnh chụp ảnh theo mùa, màn hình LED ngang, màn hình dọc thang máy và đặc biệt là <strong>âm thanh loa phát thanh nội khu</strong> đổi theo từng khung giờ trong ngày.</p>
+          </div>
+          <div class="card big stream" style="--d:260ms;border-top:4px solid var(--vita-2);">
+            <div class="ic">02</div>
+            <h3>Kéo cư dân Vinhomes T2–T5 &amp; hỗ trợ gian hàng nhỏ</h3>
+            <p>Lấp khoảng trống ngày thường bằng ưu đãi cư dân hằng tuần và giúp hơn <strong>2.200 gian hàng</strong> làm bài khuyến mãi nhanh hơn — tăng cả lượng khách lẫn số tiền chi trên mỗi hóa đơn.</p>
+          </div>
+        </div>
+        <div class="card big coral stream" style="--d:230ms;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:310px;">
+          <img src="assets/brand/mascot-typing.webp" alt="Vita mascot" class="float-mascot" style="width:220px;filter:drop-shadow(0 14px 24px rgba(0,0,0,0.16));" onerror="this.src='assets/brand/vita_mascot.jpg'">
+          <h3 style="color:#fff;font-size:20px;margin-top:8px;">“1 quy mô lớn — 4 nhóm TTTM — 1 dây chuyền dùng chung”</h3>
+          <div class="chip-row" style="justify-content:center;">
+            <span class="chip">91+ TTTM</span>
+            <span class="chip">&gt;2.200 Gian hàng</span>
+            <span class="chip">4 Phân khúc</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 03: P1.1 BUSINESS & 3 REVENUE STREAMS -->
+  <section class="slide" data-title="1.1 Quy mô kinh doanh & 3 khoản thu tiếp thị" data-dot="rgba(255,142,97,0.24)">
+    <div class="slide-inner">
+      <span class="kicker stream" style="--d:30ms"><span class="dot"></span>PHẦN 1.1 · HIỂU KHÁCH HÀNG</span>
+      <h2 class="title stream" style="--d:90ms">Vincom Retail: Quy mô &amp; 3 khoản thu Tiếp thị tác động trực tiếp</h2>
+      <p class="lead stream" style="--d:140ms">Chuỗi TTTM lớn nhất Việt Nam (1,91 triệu m² sàn; mục tiêu dài hạn 110 TTTM). Riêng 2026 khai trương thêm VCP Đan Phượng và VCC Ngô Quyền (Đà Nẵng, 24/12/2026).</p>
+      <div class="g-4 stream" style="--d:190ms;margin-bottom:16px;">
+        <div class="card"><div class="kpi-num" style="color:var(--work);">91+</div><div class="kpi-lbl">TTTM đang vận hành (lấp đầy ~88–89%)</div></div>
+        <div class="card"><div class="kpi-num" style="color:var(--vita-2);">191,5M</div><div class="kpi-lbl">Lượt khách 9T/2026 (171,1M TTTM + 20,4M Collection)</div></div>
+        <div class="card"><div class="kpi-num">8.399 tỷ</div><div class="kpi-lbl">Doanh thu cho thuê 2025 (+6,6% • LNST 6.446 tỷ)</div></div>
+        <div class="card"><div class="kpi-num" style="color:#059669;">&gt;50%</div><div class="kpi-lbl">Mức tăng số sự kiện 2025 (kéo khách +24%)</div></div>
+      </div>
+      <div class="g-3 stream" style="--d:270ms;">
+        <div class="card big">
+          <div class="ic b">%</div>
+          <h3>Tiền thuê chia theo doanh thu</h3>
+          <p>Nhiều hợp đồng thuê tính thêm % doanh thu vượt ngưỡng. Khách chỉ vào dạo mà không mua → Vincom mất phần chia sẻ và rủi ro trả mặt bằng.</p>
+        </div>
+        <div class="card big">
+          <div class="ic">S</div>
+          <h3>Giữ chân 30–40% gian hàng vừa &amp; nhỏ</h3>
+          <p>Gần 1/3 diện tích thuê mới 2026 là nhãn mới. Nhóm SME/địa phương không có đội thiết kế riêng, rất cần TTTM hỗ trợ truyền thông để bán hàng.</p>
+        </div>
+        <div class="card big">
+          <div class="ic d">▤</div>
+          <h3>Cho thuê màn hình &amp; sảnh sự kiện</h3>
+          <p>LED lớn (~100–350 triệu/tháng), LCD dọc thang máy (~20–60 triệu/tháng), khung ảnh tĩnh và mặt bằng dựng gian hàng sự kiện.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 04: P1.2 3-TIER ORG & 4 SEGMENTS -->
+  <section class="slide" data-title="1.2 Cơ cấu 3 cấp & 4 nhóm TTTM" data-dot="rgba(0,132,255,0.18)">
+    <div class="slide-inner">
+      <span class="kicker blue stream" style="--d:30ms"><span class="dot"></span>PHẦN 1.2 · CÁCH VẬN HÀNH</span>
+      <h2 class="title stream" style="--d:90ms">Cơ cấu 3 cấp phối hợp &amp; 4 nhóm TTTM hoàn toàn khác nhau</h2>
+      <p class="lead stream" style="--d:140ms">Mỗi chiến dịch không thể dùng chung một tấm hình — mỗi nhóm TTTM có tệp khách, giọng nói và mức hóa đơn ưu tiên riêng.</p>
+      <div class="g-2-asym">
+        <div class="card big stream" style="--d:190ms;display:flex;flex-direction:column;gap:12px;justify-content:center;">
+          <div style="padding:14px 16px;border-radius:14px;background:var(--ink);color:#fff;">
+            <strong style="font-size:14.5px;">1. Hội sở (HO)</strong>
+            <p style="color:rgba(255,255,255,0.82);font-size:12.8px;margin-top:3px;">Chiến dịch lớn cả nước (Tết, Red Sale, V-Creator, Lễ Hội Quà Tặng), đối tác VinClub/ngân hàng &amp; KV gốc.</p>
+          </div>
+          <div style="text-align:center;font-weight:800;color:var(--vita-2);font-size:18px;line-height:1;">↓</div>
+          <div style="padding:14px 16px;border-radius:14px;background:rgba(0,132,255,0.1);border:1px solid rgba(0,132,255,0.28);">
+            <strong style="font-size:14.5px;color:#0052a3;">2. Ban Quản lý từng TTTM (&gt;91 nơi)</strong>
+            <p style="font-size:12.8px;margin-top:3px;">Gánh chỉ tiêu lượt khách, doanh số sự kiện, số gian hàng tham gia khuyến mãi &amp; doanh thu màn hình/sảnh.</p>
+          </div>
+          <div style="text-align:center;font-weight:800;color:var(--vita-2);font-size:18px;line-height:1;">↓</div>
+          <div style="padding:14px 16px;border-radius:14px;background:var(--vita-soft);border:1px solid rgba(255,92,119,0.28);">
+            <strong style="font-size:14.5px;color:#c02c48;">3. Hơn 2.200 Gian hàng</strong>
+            <p style="font-size:12.8px;margin-top:3px;">Gửi thiết kế theo Cẩm nang gian hàng trước <strong>5–7 ngày làm việc</strong> để Ban Quản lý kiểm duyệt.</p>
+          </div>
+        </div>
+        <div class="g-2 stream" style="--d:250ms;">
+          <div class="card" style="border-top:4px solid #0b3b2e;">
+            <span class="kicker dark" style="margin-bottom:8px;">Cao cấp</span>
+            <h3>Vincom Center</h3>
+            <p>Đồng Khởi, Landmark 81, Phạm Ngọc Thạch, Ngô Quyền (ĐN). Sang, gọn, ưu tiên mốc hóa đơn <strong>1M – 10M+</strong>.</p>
+          </div>
+          <div class="card" style="border-top:4px solid var(--vita-2);">
+            <span class="kicker" style="margin-bottom:8px;">Giải trí cỡ lớn</span>
+            <h3>Vincom Mega Mall</h3>
+            <p>Royal/Times City, Smart City, Ocean Park, Ocean City, Grand Park. Tươi sáng, gắn <strong>cư dân Vinhomes</strong> &amp; sự kiện.</p>
+          </div>
+          <div class="card" style="border-top:4px solid #d97706;">
+            <span class="kicker" style="background:#fef3c7;color:#92400e;margin-bottom:8px;">Tỉnh / địa phương</span>
+            <h3>Vincom Plaza / +</h3>
+            <p>Đan Phượng (&gt;20M views diều sáo), Thanh Hóa, Hạ Long, Huế. Gần gũi, nhấn mốc dễ đổi <strong>200K – 500K</strong>.</p>
+          </div>
+          <div class="card" style="border-top:4px solid var(--work);">
+            <span class="kicker blue" style="margin-bottom:8px;">Phố mở</span>
+            <h3>Vincom Collection</h3>
+            <p><strong>20,4 triệu</strong> lượt khách 9T/2026. Trẻ trung, dạo phố chiều tối, hợp video ngắn thực tế.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 05: P1.3 4 DAILY PILLARS & LIVE CAMPAIGN -->
+  <section class="slide" data-title="1.3 Bốn đầu việc & Chiến dịch đang chạy" data-dot="rgba(255,92,119,0.22)">
+    <div class="slide-inner">
+      <span class="kicker stream" style="--d:30ms"><span class="dot"></span>PHẦN 1.3 · ĐẦU VIỆC HẰNG NGÀY</span>
+      <h2 class="title stream" style="--d:90ms">4 nhóm việc cốt lõi &amp; chiến dịch thật đang chạy (12/2026 – 02/2027)</h2>
+      <p class="lead stream" style="--d:140ms">Nhu cầu sản xuất hình ảnh, video và âm thanh lặp lại quanh năm — nối tiếp từ Lễ Hội Quà Tặng sang Tết Nguyên Đán 2027.</p>
+      <div class="g-2 stream" style="--d:200ms;">
+        <div class="card big">
+          <div class="ic b">♪</div>
+          <h3>1. Tổ chức sự kiện, hoạt náo</h3>
+          <p>Lễ, Tết, Trung thu, Giáng sinh, mời ca sĩ, lớp trải nghiệm cuối tuần cho gia đình và trẻ nhỏ. Cần trọn bộ từ bài mời, màn hình sân khấu, góc chụp ảnh đến video tổng kết.</p>
+        </div>
+        <div class="card big" style="border:2px solid var(--vita-2);">
+          <div class="ic">★</div>
+          <h3>2. Khuyến mãi “Lễ Hội Quà Tặng” (74 TTTM)</h3>
+          <p>12/12/2026 – 04/02/2027: Giảm tới <strong>70%</strong> + đổi hóa đơn trong ngày (siêu thị &amp; rạp phim) qua <strong>VinClub eKYC</strong>:</p>
+          <div class="chip-row" style="margin-top:10px;">
+            <span class="chip light">200K → 50K</span>
+            <span class="chip light">500K → 100K</span>
+            <span class="chip light">1M → 150K</span>
+            <span class="chip light">≥10M → tới 1M</span>
+          </div>
+        </div>
+        <div class="card big">
+          <div class="ic d">▣</div>
+          <h3>3. Không gian &amp; quảng cáo trong tòa nhà</h3>
+          <p>Lên ý tưởng tiểu cảnh chụp ảnh theo mùa (<em>Hồn Việt Vị Lai</em>), điều phối màn hình LED ngang, LCD dọc thang máy, khung ảnh tĩnh, biển đứng và <strong>loa phát thanh nội khu</strong>.</p>
+        </div>
+        <div class="card big">
+          <div class="ic m">♡</div>
+          <h3>4. Kết nối đối tác &amp; cư dân Vinhomes</h3>
+          <p>Ưu đãi thẻ tín dụng <strong>VIB</strong> hoàn/tặng tới <strong>200.000đ</strong> (đến 28/02/2027); kết nối cư dân qua ứng dụng <em>Vinhomes Resident</em>, LCD thang máy chung cư và nhóm cộng đồng mỗi tuần.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 06: P1.4 & 1.5 COMPETITORS & 4 PAIN POINTS -->
+  <section class="slide" data-title="1.4 & 1.5 Đối thủ & 4 cái khó thực tế" data-dot="rgba(255,31,73,0.18)">
+    <div class="slide-inner">
+      <span class="kicker stream" style="--d:30ms"><span class="dot"></span>PHẦN 1.4 &amp; 1.5 · BỐI CẢNH CẠNH TRANH</span>
+      <h2 class="title stream" style="--d:90ms">Sức ép từ đối thủ &amp; 4 cái khó đang làm chậm Vincom</h2>
+      <div class="g-2" style="margin-top:14px;">
+        <div class="card big coral stream" style="--d:170ms;">
+          <h3 style="color:#fff;font-size:20px;margin-bottom:14px;">Đối thủ đang ép sát</h3>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="background:rgba(255,255,255,0.16);border-radius:14px;padding:12px 14px;">
+              <strong style="font-size:14.5px;">AEON Mall (~10 TTTM cuối 2026)</strong>
+              <p style="font-size:12.8px;margin-top:3px;">Đà Nẵng (07/2026), Thanh Hóa (<strong>&gt;200K khách/3 ngày</strong>), Hạ Long (<strong>~160K/3 ngày</strong>, &gt;60% nhãn mới), Huế.</p>
+            </div>
+            <div style="background:rgba(255,255,255,0.16);border-radius:14px;padding:12px 14px;">
+              <strong style="font-size:14.5px;">Lotte Mall Tây Hồ (Hà Nội)</strong>
+              <p style="font-size:12.8px;margin-top:3px;">Vượt <strong>1.000 tỷ won</strong> doanh thu, &gt;41M khách, duy trì <strong>&gt;60 sự kiện/năm</strong>, 2027 mở KOREA 360.</p>
+            </div>
+            <div style="background:rgba(255,255,255,0.16);border-radius:14px;padding:12px 14px;">
+              <strong style="font-size:14.5px;">Thiso Mall, Takashimaya &amp; TMĐT</strong>
+              <p style="font-size:12.8px;margin-top:3px;">Triển lãm ánh sáng, workshop cuối tuần; TikTok Shop &amp; Shopee hút mạnh chi tiêu hàng ngày lên mạng.</p>
+            </div>
+          </div>
+        </div>
+        <div class="card big stream" style="--d:230ms;">
+          <h3 style="font-size:20px;margin-bottom:12px;">4 cái khó thực tế của đội Tiếp thị</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:12px;align-items:flex-start;"><span class="rank-badge" style="width:32px;height:32px;border-radius:10px;font-size:13px;flex-shrink:0;">1</span><p><strong>Nhân bản 1 chiến dịch ra 91 TTTM quá tốn sức</strong> — dễ trễ lịch hoặc lệch nhận diện, nhầm số ưu đãi.</p></div>
+            <div style="display:flex;gap:12px;align-items:flex-start;"><span class="rank-badge" style="width:32px;height:32px;border-radius:10px;font-size:13px;flex-shrink:0;">2</span><p><strong>Đầu tuần (Thứ 2 – Thứ 5) thiếu nội dung kéo khách</strong> — nhân sự không đủ sức làm deal cư dân mỗi tuần.</p></div>
+            <div style="display:flex;gap:12px;align-items:flex-start;"><span class="rank-badge" style="width:32px;height:32px;border-radius:10px;font-size:13px;flex-shrink:0;">3</span><p><strong>Sửa bài 2.200 gian hàng nhỏ mất 5–7 ngày</strong> — 30–40% ảnh chụp vội, thiếu logo &amp; lời nhắc đổi quà.</p></div>
+            <div style="display:flex;gap:12px;align-items:flex-start;"><span class="rank-badge" style="width:32px;height:32px;border-radius:10px;font-size:13px;flex-shrink:0;">4</span><p><strong>Bỏ phí điểm chạm nội khu</strong> — tiểu cảnh bàn lâu, loa PA phát lặp bài cũ, ngại làm video 15s.</p></div>
+          </div>
+          <div style="margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:12.3px;color:var(--muted);">
+            <strong>Hiện trạng Dream:</strong> Chưa có số liệu nội bộ chi tiết; nếu đã dùng thử, phần lớn mới tạo ảnh lẻ cho mạng xã hội — chưa nhân bản hàng loạt, chưa dùng loa PA &amp; video.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 07: P2.1 & 2.2 POSITIONING -->
+  <section class="slide" data-title="2.1 & 2.2 Đặt đúng chỗ cho Vita Dream" data-dot="rgba(0,132,255,0.18)">
+    <div class="slide-inner">
+      <span class="kicker blue stream" style="--d:30ms"><span class="dot"></span>PHẦN 2.1 &amp; 2.2 · TIỀM NĂNG &amp; ĐỊNH VỊ</span>
+      <h2 class="title stream" style="--d:90ms">Đặt đúng chỗ cho Vita Dream cạnh các công cụ đang dùng</h2>
+      <div class="card stream" style="--d:140ms;background:var(--vita-soft);border-color:rgba(255,92,119,0.28);padding:13px 20px;margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <strong style="color:#c02c48;font-size:14.5px;">Ưu đãi nội bộ Vingroup: 1 USD / 1.000 credit <span style="font-weight:400;color:var(--muted);">(rẻ bằng 1/3 giá ngoài 3 USD)</span></strong>
+        <span class="chip light" style="background:#fff;">100.000 credit dùng thử 30 ngày • Lỗi hệ thống không tính phí</span>
+      </div>
+      <div class="g-2-asym">
+        <div class="g-2 stream" style="--d:200ms;">
+          <div class="card"><h3>Với Agency ngoài</h3><p>Giữ 4 bộ hình mùa lớn &amp; thi công thực tế. Chuyển <strong>~80% việc lặp lại</strong> (91 TTTM, ý tưởng tiểu cảnh, video ngắn, loa PA) về Dream.</p></div>
+          <div class="card"><h3>Với Canva</h3><p>Kết nối trực tiếp với Canva. Dream xuất hàng loạt đúng nhận diện &amp; thể lệ → đẩy sang Canva nếu BQL chỉ cần sửa tay vài chữ.</p></div>
+          <div class="card"><h3>Với Adobe</h3><p>Designer ra nhanh phương án, tách lớp hình ảnh và tải <strong>file sạch không đóng dấu</strong> sang phần mềm in ấn khổ lớn.</p></div>
+          <div class="card"><h3>Với AI rời rạc</h3><p>Gom vào 1 nền tảng chung có quy chuẩn thương hiệu, phân quyền 4 cấp, lịch sử thao tác và trần chi tiêu.</p></div>
+        </div>
+        <div class="card big night-orb stream" style="--d:260ms;display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="orb"></div><div class="flutes"></div>
+          <div>
+            <span class="chip" style="margin-bottom:14px;">Quản trị doanh nghiệp</span>
+            <h3 style="color:#fff;font-size:22px;line-height:1.25;">Dữ liệu ở lại<br>Tập đoàn</h3>
+            <p style="margin-top:8px;">Mọi ưu đãi chưa công bố được khóa theo thương hiệu riêng, duyệt nội bộ trước khi xuất và kiểm soát chi phí từng nhóm.</p>
+          </div>
+          <img src="assets/brand/mascot-typing.webp" alt="Vita mascot" style="width:150px;margin-top:14px;align-self:flex-start;filter:drop-shadow(0 12px 20px rgba(0,0,0,0.35));" onerror="this.src='assets/brand/vita_mascot.jpg'">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 08: P2.3 TOP 4 OPPORTUNITIES -->
+  <section class="slide" data-title="2.3 Bốn cơ hội ưu tiên hàng đầu" data-dot="rgba(255,92,119,0.22)">
+    <div class="slide-inner">
+      <span class="kicker stream" style="--d:30ms"><span class="dot"></span>PHẦN 2.3 · ƯU TIÊN GIÁ TRỊ</span>
+      <h2 class="title stream" style="--d:90ms">4 cơ hội đáng làm nhất &amp; kéo mức dùng Dream tăng thật</h2>
+      <p class="lead stream" style="--d:140ms">Sắp xếp theo tốc độ tạo hiệu quả kinh doanh cho Vincom và tần suất quay lại sử dụng hằng tuần.</p>
+      <div class="g-2-asym" style="align-items:center;">
+        <div class="stream" style="--d:190ms;">
+          <div class="rank-row">
+            <div class="rank-badge">#1</div>
+            <div><strong style="font-size:15px;">Nhân bản chiến dịch cả nước + Loa phát thanh nội khu</strong><p style="font-size:13px;color:var(--muted);">Áp dụng ngay cho <em>Lễ Hội Quà Tặng × VinClub</em> &amp; Tết 2027 • Đổi loa theo 4 khung giờ/ngày.</p></div>
+          </div>
+          <div class="rank-row">
+            <div class="rank-badge c">#2</div>
+            <div><strong style="font-size:15px;">Bộ bài nhanh cho &gt;2.200 gian hàng vừa/nhỏ &amp; khai trương</strong><p style="font-size:13px;color:var(--muted);">Rút thời gian chờ duyệt <strong>5–7 ngày → &lt;1 ngày</strong> • Tự thêm câu nhắc ghép hóa đơn VinClub.</p></div>
+          </div>
+          <div class="rank-row">
+            <div class="rank-badge d">#3</div>
+            <div><strong style="font-size:15px;">Video màn hình dọc 10–15s &amp; Ý tưởng tiểu cảnh chụp ảnh</strong><p style="font-size:13px;color:var(--muted);">Giúp khối Kinh doanh Mặt bằng &amp; Quảng cáo bán gói thuê màn hình dễ hơn; chốt ý tưởng nhanh.</p></div>
+          </div>
+          <div class="rank-row" style="margin-bottom:0;">
+            <div class="rank-badge m">#4</div>
+            <div><strong style="font-size:15px;">Nội dung hằng tuần kéo cư dân Vinhomes (Thứ 2 – Thứ 5)</strong><p style="font-size:13px;color:var(--muted);">Bộ 3 điểm chạm sáng Thứ Hai (LCD thang máy, app cư dân, Zalo) lặp lại <strong>52 tuần/năm</strong>.</p></div>
+          </div>
+        </div>
+        <div class="card big stream" style="--d:260ms;text-align:center;background:#fff;">
+          <img src="assets/brand/mascot-typing-anim.webp" alt="Vita mascot" class="float-mascot" style="width:230px;margin:0 auto 10px;display:block;" onerror="this.src='assets/brand/vita_mascot.jpg'">
+          <h3 style="font-size:18px;">Từ dùng theo mùa →<br>Dùng đều 52 tuần/năm</h3>
+          <p style="margin-top:6px;">Kết hợp <strong>Loa PA + Gian hàng SME + Cư dân Vinhomes</strong> tạo thói quen mở Vita Dream mỗi tuần thay vì chỉ 4 dịp lễ lớn.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 09 (NEW 1/4): P3.1 PLAYBOOK LIVE ON DREAM -->
+  <section class="slide" data-title="3.1 (Mới) Bộ quy chuẩn 8 tài liệu đã nạp lên Dream" data-dot="rgba(30,30,30,0.16)">
+    <div class="slide-inner">
+      <div class="card big dream-dark stream" style="--d:40ms;">
+        <div class="g-2-asym" style="align-items:center;">
+          <div>
+            <span class="kicker mint" style="margin-bottom:12px;"><span class="dot"></span>PHẦN 3.1 · ĐÃ BẬT SẴN TRÊN VITA DREAM</span>
+            <h2 class="title" style="color:#fff;">Bộ quy chuẩn Vincom<br>gồm 8 tài liệu chuyên sâu</h2>
+            <p style="margin:10px 0 18px;">Giải quyết thẳng khoảng trống “chưa có mẫu nào cho ngành TTTM” trên thư viện Dream. Mọi thành viên trong nhóm mở lên là dùng đúng ngay:</p>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px 14px;">
+                <strong style="color:#fff;font-size:14px;">✓ Đủ 4 nhóm TTTM</strong>
+                <p style="font-size:12.6px;margin-top:2px;">Giọng văn, bảng màu và bố cục riêng cho Center, Mega Mall, Plaza và Collection.</p>
+              </div>
+              <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px 14px;">
+                <strong style="color:#fff;font-size:14px;">✓ Thể lệ thật &amp; không tự bịa số</strong>
+                <p style="font-size:12.6px;margin-top:2px;">Tích hợp sẵn <em>Lễ Hội Quà Tặng × VinClub</em>, thẻ VIB; thiếu điều kiện tự gắn <code>[CẦN BQL XÁC NHẬN]</code>.</p>
+              </div>
+              <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px 14px;">
+                <strong style="color:#fff;font-size:14px;">✓ Chuẩn mọi điểm chạm nội khu</strong>
+                <p style="font-size:12.6px;margin-top:2px;">Quy cách LED 16:9, LCD dọc 9:16, khung tĩnh, biển đứng, ý tưởng tiểu cảnh &amp; loa phát thanh 20–30 giây.</p>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:16px;">
+              <a class="btn btn-vita" href="https://dream.vita.day/brands/9c59c78a-547d-4461-80f5-082fbf96e2c1/playbooks" target="_blank" rel="noopener">Mở Playbook trên Dream ↗</a>
+            </div>
+          </div>
+          <div class="shot" style="max-width:440px;margin:0 auto;" onclick="zoom('assets/media/playbook_8files.png')">
+            <img src="assets/media/playbook_8files.png" alt="Playbook Vincom trên Vita Dream" style="max-height:430px;object-fit:contain;background:#fff;">
+            <div class="shot-cap">Ảnh thật: Vincom Mall Marketing Command Center (đủ 8/8 file)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10 (NEW 2/4): P3.2A WORKFLOW 01 + LIVE PA AUDIO -->
+  <section class="slide" data-title="3.2A (Mới) Quy trình 1 chạy thật & Audio PA" data-dot="rgba(255,92,119,0.22)">
+    <div class="slide-inner">
+      <span class="kicker stream" style="--d:30ms"><span class="dot"></span>PHẦN 3.2A · CHẠY THẬT TRÊN DREAM</span>
+      <h2 class="title stream" style="--d:90ms">Quy trình 1: Nhân bản chiến dịch đa TTTM &amp; Loa phát thanh</h2>
+      <p class="lead stream" style="--d:140ms">1 đầu vào <em>Lễ Hội Quà Tặng × VinClub</em> → copy 3 nhóm TTTM + 2 ảnh + file loa phát thanh tiếng Việt + video 6 giây.</p>
+      <div class="g-2-asym">
+        <div class="shot stream" style="--d:180ms;" onclick="zoom('assets/media/wf01_canvas.png')">
+          <img src="assets/media/wf01_canvas.png" alt="Workflow 01 chạy thật" style="max-height:390px;object-fit:contain;background:#fff;">
+          <div class="shot-cap">Ảnh thật: 6/6 bước hoàn tất xanh, không lỗi trên Vita Dream (bấm để phóng to)</div>
+        </div>
+        <div class="stream" style="--d:240ms;display:flex;flex-direction:column;gap:12px;">
+          <div class="card coral" style="padding:18px 20px;">
+            <span style="font-size:12px;font-weight:700;opacity:0.9;">CHI PHÍ THỰC ĐO TRỌN BỘ 1 LƯỢT</span>
+            <div class="kpi-num" style="color:#fff;font-size:32px;margin:4px 0;">2.095 credit ≈ 2,10 USD</div>
+            <p style="font-size:12.8px;">Không xuất video thì chỉ mất <strong>~596 credit (≈ 0,60 USD)</strong></p>
+          </div>
+          <div class="g-2" style="gap:10px;">
+            <div class="card" style="padding:12px 14px;"><strong style="font-size:14px;">59 cr</strong><p style="font-size:12px;">Copy 3 hạng TTTM (~0,06$)</p></div>
+            <div class="card" style="padding:12px 14px;"><strong style="font-size:14px;">516 cr</strong><p style="font-size:12px;">2 Ảnh 16:9 &amp; 9:16 (~0,52$)</p></div>
+            <div class="card" style="padding:12px 14px;border-color:var(--vita-2);"><strong style="font-size:14px;color:#d93f5a;">21 cr</strong><p style="font-size:12px;">Loa PA 22 giây (~0,02$)</p></div>
+            <div class="card" style="padding:12px 14px;"><strong style="font-size:14px;">~1.500 cr</strong><p style="font-size:12px;">Video dọc 6 giây (~1,50$)</p></div>
+          </div>
+          <div class="audio-box">
+            <div class="ab-title"><span class="live-dot"></span>Nghe trực tiếp: Loa phát thanh 16h00 (Giọng nữ Bella • 0:24)</div>
+            <audio controls src="assets/media/pa_16h00_vinclub_bella.mp3"></audio>
+          </div>
+          <a class="btn btn-dark" style="align-self:flex-start;padding:8px 16px;font-size:12.5px;" href="https://dream.vita.day/brands/9c59c78a-547d-4461-80f5-082fbf96e2c1/workflows/b4c8fc77-f64e-49af-8fd8-0afa8d4e73a3?run=c1d26d47-edea-46e2-9cfc-01cc8e194250" target="_blank" rel="noopener">Mở lượt chạy Quy trình 1 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11 (NEW 3/4): P3.2B WORKFLOW 02 TENANT & VINHOMES -->
+  <section class="slide" data-title="3.2B (Mới) Quy trình 2 — Gian hàng SME & Cư dân" data-dot="rgba(0,234,134,0.22)">
+    <div class="slide-inner">
+      <span class="kicker mint stream" style="--d:30ms"><span class="dot"></span>PHẦN 3.2B · CHẠY THẬT TRÊN DREAM</span>
+      <h2 class="title stream" style="--d:90ms">Quy trình 2: Co-Marketing gian hàng &amp; cư dân Vinhomes</h2>
+      <p class="lead stream" style="--d:140ms">Nạp ảnh món lẩu nướng thô → tự soát điều kiện duyệt → xuất ảnh đồng thương hiệu Vincom (chỉ <strong>270 credit ≈ 0,27 USD</strong>) + video 6s.</p>
+      <div class="g-3" style="align-items:stretch;">
+        <div class="shot stream" style="--d:180ms;" onclick="zoom('assets/media/wf02_canvas.png')">
+          <img src="assets/media/wf02_canvas.png" alt="Workflow 02 hoàn tất" style="height:310px;object-fit:contain;background:#fff;">
+          <div class="shot-cap">5/5 bước xanh • Tổng 2.094 credit (không video chỉ 594 cr)</div>
+        </div>
+        <div class="shot stream" style="--d:240ms;" onclick="zoom('assets/media/wf02_hotpot_1x1.png')">
+          <img src="assets/media/wf02_hotpot_1x1.png" alt="Ấn phẩm F&B từ Workflow 02" style="height:310px;object-fit:cover;">
+          <div class="shot-cap">Ảnh 1:1 xuất thật từ Workflow 02 — chuẩn dấu tiếng Việt</div>
+        </div>
+        <div class="card stream" style="--d:300ms;display:flex;flex-direction:column;justify-content:space-between;background:#fff;">
+          <div>
+            <span class="kicker" style="margin-bottom:8px;">Tự soát thể lệ thông minh</span>
+            <h3>Kết quả kiểm duyệt tự động</h3>
+            <p style="font-size:12.8px;margin-top:6px;">Hệ thống tự đánh dấu <strong>6 mục [CẦN BQL XÁC NHẬN]</strong> (giờ áp dụng, ngày loại trừ lễ, cách xác thực app cư dân và <em>mốc 500K tính trước hay sau giảm 15%</em>).</p>
+            <div style="margin-top:12px;padding:12px;border-radius:14px;background:var(--vita-soft);border:1px solid rgba(255,92,119,0.25);">
+              <strong style="font-size:12px;color:#c02c48;display:block;margin-bottom:4px;">CÂU GỢI Ý TĂNG HÓA ĐƠN:</strong>
+              <p style="font-size:13px;color:var(--ink);font-weight:600;">“Bàn đang ở mức 420K? Gọi thêm 80K để chạm 500K, nhận ngay voucher 100K VinClub (eKYC)!”</p>
+            </div>
+          </div>
+          <a class="btn btn-dark" style="margin-top:12px;padding:8px 14px;font-size:12.5px;align-self:flex-start;" href="https://dream.vita.day/brands/9c59c78a-547d-4461-80f5-082fbf96e2c1/workflows/bb847889-6bc3-46cf-a376-6ef981de1d8d?run=eb43c538-e429-4d13-9e1a-66c2955f83db" target="_blank" rel="noopener">Mở lượt chạy Quy trình 2 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12 (NEW 4/4): 4 REAL CLEAN VIETNAMESE CREATIVES + 2ND AUDIO -->
+  <section class="slide" data-title="Bộ 4 ấn phẩm tiếng Việt sắc nét & Audio 19h30" data-dot="rgba(255,142,97,0.24)">
+    <div class="slide-inner">
+      <span class="kicker stream" style="--d:30ms"><span class="dot"></span>CHỨNG MINH THỰC CHIẾN · BỘ SƯU TẬP SẠCH</span>
+      <h2 class="title stream" style="--d:80ms">4 ấn phẩm tiếng Việt sắc nét tạo trên Vita Dream (đã bỏ dấu AI)</h2>
+      <p class="lead stream" style="--d:120ms;margin-bottom:14px;">Bật sẵn bộ quy chuẩn Vincom giúp máy tự chèn lưu ý định danh VinClub và chuẩn từng dấu tiếng Việt. Bấm vào bất kỳ ảnh nào để phóng lớn.</p>
+      <div class="g-4 stream" style="--d:180ms;">
+        <div class="shot" onclick="zoom('assets/media/creative_01_megamall_4x5.png')">
+          <img src="assets/media/creative_01_megamall_4x5.png" alt="Mega Mall sự kiện 4:5" style="height:260px;object-fit:cover;">
+          <div class="shot-cap"><strong>Mega Mall (4:5)</strong> · Lễ Hội Quà Tặng</div>
+        </div>
+        <div class="shot" onclick="zoom('assets/media/creative_02_fb_1x1.png')">
+          <img src="assets/media/creative_02_fb_1x1.png" alt="F&B Co-Marketing 1:1" style="height:260px;object-fit:cover;">
+          <div class="shot-cap"><strong>F&amp;B Co-Marketing (1:1)</strong> · 500K→100K</div>
+        </div>
+        <div class="shot" onclick="zoom('assets/media/creative_03_center_9x16.png')">
+          <img src="assets/media/creative_03_center_9x16.png" alt="Vincom Center LCD 9:16" style="height:260px;object-fit:cover;">
+          <div class="shot-cap"><strong>Vincom Center (9:16)</strong> · Cao cấp</div>
+        </div>
+        <div class="shot" onclick="zoom('assets/media/creative_04_vinhomes_9x16.png')">
+          <img src="assets/media/creative_04_vinhomes_9x16.png" alt="Cư dân Vinhomes LCD 9:16" style="height:260px;object-fit:cover;">
+          <div class="shot-cap"><strong>Cư dân Vinhomes (9:16)</strong> · T2–T5</div>
+        </div>
+      </div>
+      <div class="audio-box stream" style="--d:260ms;flex-direction:row;align-items:center;gap:16px;flex-wrap:wrap;">
+        <div class="ab-title" style="white-space:nowrap;"><span class="live-dot"></span>Audio 19h30 Cư dân Vinhomes (Bella • 0:21):</div>
+        <audio controls src="assets/media/pa_19h30_vinhomes_bella.mp3" style="flex:1;min-width:240px;"></audio>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: IN-MALL TOUCHPOINTS & PRACTICAL WORKFLOW BRIDGE -->
+  <section class="slide" data-title="Điểm chạm nội khu & Cầu nối gian hàng ngoài" data-dot="rgba(0,132,255,0.18)">
+    <div class="slide-inner">
+      <span class="kicker blue stream" style="--d:30ms"><span class="dot"></span>PHẦN 3.3 · TRIỂN KHAI THỰC TẾ</span>
+      <h2 class="title stream" style="--d:90ms">Điểm chạm trong tòa nhà &amp; cách phối hợp ngay 2.200+ gian hàng</h2>
+      <div class="g-3 stream" style="--d:170ms;margin-bottom:14px;">
+        <div class="shot" onclick="zoom('assets/media/proof_01_tet2027_decor.png')">
+          <img src="assets/media/proof_01_tet2027_decor.png" alt="Tiểu cảnh Tết 2027" style="height:190px;object-fit:cover;">
+          <div class="shot-cap">Ý tưởng tiểu cảnh Tết 2027 giao nhà thầu</div>
+        </div>
+        <div class="shot" onclick="zoom('assets/media/proof_02_lcd_vinhomes.png')">
+          <img src="assets/media/proof_02_lcd_vinhomes.png" alt="LCD thang máy Vinhomes" style="height:190px;object-fit:cover;object-position:center 55%;">
+          <div class="shot-cap">Mô phỏng LCD dọc thang máy chung cư</div>
+        </div>
+        <div class="shot" onclick="zoom('assets/media/proof_03_three_tiers.png')">
+          <img src="assets/media/proof_03_three_tiers.png" alt="Bảng 3 nhóm TTTM" style="height:190px;object-fit:cover;">
+          <div class="shot-cap">Đối chiếu cùng chiến dịch trên 3 nhóm TTTM</div>
+        </div>
+      </div>
+      <div class="card big stream" style="--d:240ms;">
+        <h3 style="margin-bottom:10px;">Cầu nối thực tế cho hơn 2.200 gian hàng ngoài thương hiệu (không chờ nâng cấp)</h3>
+        <div class="g-4" style="gap:10px;align-items:center;">
+          <div style="padding:12px;border-radius:14px;background:var(--bg);text-align:center;"><strong style="font-size:13px;">1. Gian hàng gửi bài</strong><p style="font-size:12px;">Google Form / Sheets + ảnh sản phẩm</p></div>
+          <div style="padding:12px;border-radius:14px;background:rgba(0,132,255,0.1);text-align:center;"><strong style="font-size:13px;color:#0052a3;">2. Đưa vào Dream</strong><p style="font-size:12px;">Kết nối Google Drive có sẵn</p></div>
+          <div style="padding:12px;border-radius:14px;background:var(--vita-soft);text-align:center;"><strong style="font-size:13px;color:#c02c48;">3. Sản xuất &amp; Duyệt</strong><p style="font-size:12px;">Chạy quy trình + duyệt nội bộ</p></div>
+          <div style="padding:12px;border-radius:14px;background:rgba(0,234,134,0.16);text-align:center;"><strong style="font-size:13px;color:#056940;">4. Trả file sạch</strong><p style="font-size:12px;">Qua Drive, Canva hoặc Zalo</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 14: CLOSING CTA BANNER (EXACT SUITE.VITA.DAY STYLE) -->
+  <section class="slide" data-title="Tổng kết & Cảm ơn" data-dot="rgba(255,92,119,0.26)">
+    <div class="slide-inner">
+      <div class="card big coral stream" style="--d:40ms;padding:42px 36px;text-align:center;min-height:460px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+        <!-- Floating 3D Vita App Tiles matching suite.vita.day CTA banner -->
+        <img src="assets/brand/icon-code.webp" class="bob" style="position:absolute;top:24px;left:14%;width:64px;border-radius:16px;box-shadow:0 12px 24px rgba(0,0,0,0.18);--ld:0s;" alt="" onerror="this.style.display='none'">
+        <img src="assets/brand/icon-ask.webp" class="bob" style="position:absolute;top:30px;right:12%;width:64px;border-radius:16px;box-shadow:0 12px 24px rgba(0,0,0,0.18);--ld:-1.2s;" alt="" onerror="this.style.display='none'">
+        <img src="assets/brand/icon-work.webp" class="bob" style="position:absolute;bottom:34px;left:10%;width:64px;border-radius:16px;box-shadow:0 12px 24px rgba(0,0,0,0.18);--ld:-2.1s;" alt="" onerror="this.style.display='none'">
+        <img src="assets/brand/icon-design.webp" class="bob" style="position:absolute;bottom:30px;right:11%;width:64px;border-radius:16px;box-shadow:0 12px 24px rgba(0,0,0,0.18);--ld:-0.7s;" alt="" onerror="this.style.display='none'">
+
+        <img src="assets/brand/mascot-typing-anim.webp" class="float-mascot" alt="Vita Mascot" style="width:168px;margin-bottom:10px;filter:drop-shadow(0 16px 26px rgba(0,0,0,0.22));" onerror="this.src='assets/brand/vita_mascot.jpg'">
+        <h2 class="title" style="color:#fff;font-size:clamp(28px,3.5vw,44px);margin-bottom:10px;">Sẵn sàng ứng dụng ngay tại Vincom Retail</h2>
+        <p style="font-size:15.5px;max-width:680px;color:rgba(255,255,255,0.92);margin-bottom:18px;">
+          Đã hoàn tất trọn bộ trên <strong>Vita Dream</strong>: 1 bộ quy chuẩn 8 tài liệu • 2 quy trình tự động chạy thật • 4 ấn phẩm tiếng Việt sắc nét • 2 file loa phát thanh Bella (.mp3) • 2 video 6s (.mp4).
+        </p>
+        <div class="chip-row" style="justify-content:center;margin-bottom:20px;">
+          <span class="chip">11h30 Ăn trưa F&amp;B</span>
+          <span class="chip">16h00 Đổi hóa đơn VinClub</span>
+          <span class="chip">18h30 Sự kiện sảnh</span>
+          <span class="chip">19h30 Cư dân Vinhomes</span>
+        </div>
+        <div class="btn-row" style="justify-content:center;margin-top:0;">
+          <a class="btn" style="background:#fff;color:var(--ink);border:0;" href="https://dream.vita.day/brands/9c59c78a-547d-4461-80f5-082fbf96e2c1/playbooks" target="_blank" rel="noopener">Mở Playbook trên Dream ↗</a>
+          <a class="btn" style="background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.45);" href="https://dream.vita.day/brands/9c59c78a-547d-4461-80f5-082fbf96e2c1/gallery" target="_blank" rel="noopener">Mở Gallery ấn phẩm ↗</a>
+        </div>
+        <div style="margin-top:18px;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">Cảm ơn đã theo dõi!</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="bottom-bar">
+  <button class="nav-arrow" id="prev-btn" onclick="stepSlide(-1)" title="Slide trước (←)">‹</button>
+  <div class="progress-track" onclick="scrubProgress(event)"><div class="progress-fill" id="prog"></div></div>
+  <button class="nav-arrow" id="next-btn" onclick="stepSlide(1)" title="Slide sau (→)">›</button>
+  <span class="hint">← → chuyển • G tổng quan • F toàn màn hình</span>
+</footer>
+
+<div class="overview" id="overview">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h2 class="title" style="margin:0;">Toàn bộ 14 slide</h2>
+    <button class="btn btn-dark" onclick="toggleOverview()">Đóng (Esc)</button>
+  </div>
+  <div class="ov-grid" id="ov-grid"></div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeZoom()">
+  <img id="lb-img" src="" alt="Preview">
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+
+  const counterEl = document.getElementById('counter');
+  const progEl = document.getElementById('prog');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const bgGrid = document.getElementById('bg-grid');
+  const secPills = Array.from(document.querySelectorAll('#sec-pills button'));
+  const ov = document.getElementById('overview');
+  const ovGrid = document.getElementById('ov-grid');
+
+  // Build overview cards
+  slides.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'ov-card';
+    d.innerHTML = '<span>SLIDE ' + String(i+1).padStart(2,'0') + '</span><strong>' + s.dataset.title + '</strong>';
+    d.onclick = () => { goSlide(i); toggleOverview(false); };
+    ovGrid.appendChild(d);
+  });
+
+  function updateUI() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    counterEl.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    progEl.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    const dot = slides[current].dataset.dot || 'rgba(255,92,119,0.22)';
+    document.documentElement.style.setProperty('--dot-color', dot);
+
+    // Highlight active section pill
+    const activeSec = current < 1 ? -1 : current === 1 ? 1 : current < 6 ? 2 : current < 8 ? 6 : current < 11 ? 8 : 11;
+    secPills.forEach(b => b.classList.toggle('active', Number(b.dataset.jump) === activeSec));
+    Array.from(ovGrid.children).forEach((c, i) => c.classList.toggle('current', i === current));
+  }
+
+  function goSlide(i) {
+    current = Math.max(0, Math.min(total - 1, i));
+    updateUI();
+  }
+  function stepSlide(delta) { goSlide(current + delta); }
+
+  secPills.forEach(b => b.addEventListener('click', () => goSlide(Number(b.dataset.jump))));
+
+  function scrubProgress(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const idx = Math.floor(((e.clientX - r.left) / r.width) * total);
+    goSlide(idx);
+  }
+
+  function toggleOverview(force) {
+    const show = typeof force === 'boolean' ? force : !ov.classList.contains('open');
+    ov.classList.toggle('open', show);
+  }
+
+  function toggleFull() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+
+  function zoom(src) {
+    document.getElementById('lb-img').src = src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeZoom() { document.getElementById('lightbox').classList.remove('open'); }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeZoom(); toggleOverview(false); return; }
+    if (ov.classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); stepSlide(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepSlide(-1); }
+    else if (e.key === 'Home') goSlide(0);
+    else if (e.key === 'End') goSlide(total - 1);
+    else if (e.key.toLowerCase() === 'g') toggleOverview();
+    else if (e.key.toLowerCase() === 'f') toggleFull();
+  });
+
+  // Touch swipe
+  let tx = 0;
+  document.addEventListener('touchstart', e => { tx = e.changedTouches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 55) stepSlide(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // Hero cycling inline pill matching suite.vita.day
+  const heroModes = [
+    { text: 'Tăng lượt khách', bg: 'rgba(255, 92, 119, 0.16)', fg: '#e03150' },
+    { text: 'Tăng mức chi tiêu', bg: 'rgba(0, 132, 255, 0.14)', fg: '#0066cc' },
+    { text: 'Loa phát thanh PA', bg: 'rgba(255, 142, 97, 0.22)', fg: '#c2410c' },
+    { text: 'Cư dân Vinhomes', bg: 'rgba(0, 234, 134, 0.22)', fg: '#047857' },
+  ];
+  let hm = 0;
+  const pillEl = document.getElementById('hero-pill');
+  const pillTxt = document.getElementById('hero-pill-text');
+  setInterval(() => {
+    hm = (hm + 1) % heroModes.length;
+    pillTxt.textContent = heroModes[hm].text;
+    pillEl.style.background = heroModes[hm].bg;
+    pillEl.style.color = heroModes[hm].fg;
+  }, 2600);
+
+  updateUI();
+</script>
+</body>
+</html>
